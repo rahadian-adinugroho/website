@@ -1,13 +1,28 @@
 {
+  "id": "/",
   "name": "Prayer Times & Qibla",
   "short_name": "Islam",
+  "description": "Prayer times and Qibla direction based on your location",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#16a34a",
+  "categories": [
+    "lifestyle",
+    "utilities"
+  ],
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/screenshots/prayer-times.webp", "sizes": "1080x2160", "type": "image/webp", "form_factor": "narrow", "label": "Today's prayer times with a countdown to the next prayer" },
+    { "src": "/screenshots/qibla.webp", "sizes": "1080x2160", "type": "image/webp", "form_factor": "narrow", "label": "Qibla compass pointing toward the Kaaba" },
+    { "src": "/screenshots/desktop.webp", "sizes": "1920x1080", "type": "image/webp", "form_factor": "wide", "label": "Prayer times and next-prayer countdown on desktop" }
   ]
 }
