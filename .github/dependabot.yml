@@ -1,7 +1,8 @@
 # Monthly dependency update pull requests.
-# Minor and patch updates are grouped into one PR per site, and GitHub
-# Actions into one PR. Dependabot rebases its own open PRs and replaces
-# them when newer versions come out, so a PR left open just stays current.
+# Minor and patch updates are grouped into one PR, major updates into
+# another, and GitHub Actions into a third. Dependabot rebases its own
+# open PRs and replaces them when newer versions come out, so a PR left
+# open just stays current.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
@@ -20,7 +21,9 @@ updates:
       - "/islam"
     schedule:
       interval: "monthly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+      major:
+        update-types: ["major"]
