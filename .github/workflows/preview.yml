@@ -61,12 +61,11 @@ jobs:
           MINIFY: false
 
       - name: Deploy preview
-        uses: cloudflare/pages-action@v1
+        uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: raharoho-landing
-          directory: landing/dist
+          command: pages deploy landing/dist --project-name=raharoho-landing --branch=${{ github.head_ref || github.ref_name }}
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
 
   preview-blog:
@@ -96,12 +95,11 @@ jobs:
           MINIFY: false
 
       - name: Deploy preview
-        uses: cloudflare/pages-action@v1
+        uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: raharoho-blog
-          directory: blog/dist
+          command: pages deploy blog/dist --project-name=raharoho-blog --branch=${{ github.head_ref || github.ref_name }}
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
 
   preview-islam:
@@ -131,10 +129,9 @@ jobs:
           MINIFY: false
 
       - name: Deploy preview
-        uses: cloudflare/pages-action@v1
+        uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: raharoho-islam
-          directory: islam/dist
+          command: pages deploy islam/dist --project-name=raharoho-islam --branch=${{ github.head_ref || github.ref_name }}
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}

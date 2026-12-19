@@ -55,13 +55,11 @@ jobs:
         working-directory: landing
 
       - name: Deploy to production
-        uses: cloudflare/pages-action@v1
+        uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: raharoho-landing
-          directory: landing/dist
-          branch: main
+          command: pages deploy landing/dist --project-name=raharoho-landing --branch=main
 
   deploy-blog:
     name: Deploy Blog
@@ -87,13 +85,11 @@ jobs:
         working-directory: blog
 
       - name: Deploy to production
-        uses: cloudflare/pages-action@v1
+        uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: raharoho-blog
-          directory: blog/dist
-          branch: main
+          command: pages deploy blog/dist --project-name=raharoho-blog --branch=main
 
   deploy-islam:
     name: Deploy Islam
@@ -119,10 +115,8 @@ jobs:
         working-directory: islam
 
       - name: Deploy to production
-        uses: cloudflare/pages-action@v1
+        uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: raharoho-islam
-          directory: islam/dist
-          branch: main
+          command: pages deploy islam/dist --project-name=raharoho-islam --branch=main
