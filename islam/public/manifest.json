@@ -22,6 +22,7 @@
   ],
   "screenshots": [
     { "src": "/screenshots/prayer-times.webp", "sizes": "1080x2160", "type": "image/webp", "form_factor": "narrow", "label": "Today's prayer times with a countdown to the next prayer" },
-    { "src": "/screenshots/qibla.webp", "sizes": "1080x2160", "type": "image/webp", "form_factor": "narrow", "label": "Qibla compass pointing toward the Kaaba" }
+    { "src": "/screenshots/qibla.webp", "sizes": "1080x2160", "type": "image/webp", "form_factor": "narrow", "label": "Qibla compass pointing toward the Kaaba" },
+    { "src": "/screenshots/desktop.webp", "sizes": "1920x1080", "type": "image/webp", "form_factor": "wide", "label": "Prayer times and next-prayer countdown on desktop" }
   ]
 }
