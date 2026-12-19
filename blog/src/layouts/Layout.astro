@@ -8,6 +8,8 @@ interface Props {
 
 const { title, description, type = 'website', publishedTime } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+// Shared preview image for links to the blog (the same photo the landing page uses).
+const ogImage = 'https://raharoho.me/img/profile.jpg';
 ---
 <!doctype html>
 <html lang="en">
@@ -18,17 +20,22 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
     <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL} />
+    <link rel="alternate" type="application/rss+xml" title="Rahadian's Blog" href="/rss.xml" />
     <title>{title}</title>
     <meta property="og:type" content={type} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta property="og:site_name" content="Rahadian's Blog" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content="Rahadian Adinugroho" />
     {publishedTime && (
-      <meta property="og:article:published_time" content={publishedTime.toISOString()} />
+      <meta property="article:published_time" content={publishedTime.toISOString()} />
     )}
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
   </head>
   <body class="bg-zinc-50 text-zinc-800 min-h-screen">
     <header class="border-b border-zinc-200 bg-white">
