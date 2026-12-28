@@ -1,14 +1,16 @@
 import { Coordinates, Qibla } from "adhan";
+import { canRequestMotionPermission } from "../lib/platform";
 
 let qiblaBearing = 0;
 let currentHeading = 0;
 let currentAccuracy: number | null = null;
-let isIOS = false;
+let needsPermission = false;
+let receivingHeadings = false;
 let lastRotation = 0;
 let lastDispatchedAccuracy: number | null = null;
 let arrowEl: HTMLElement | null = null;
 let pendingFrame = false;
-let iosPermissionGranted = false;
+let permissionGranted = false;
 
 export function getCurrentAccuracy(): number | null {
   return currentAccuracy;
@@ -19,10 +21,11 @@ export function initCompass(lat: number, lng: number): void {
   qiblaBearing = Qibla(coordinates);
   console.log("[islam] qibla bearing:", qiblaBearing);
 
-  // Check if iOS
-  isIOS =
-    typeof DeviceOrientationEvent !== "undefined" &&
-    typeof (DeviceOrientationEvent as any).requestPermission === "function";
+  // iOS Safari and newer Chrome (Android included) have requestPermission.
+  // Chrome still sends events without it while its sensor setting is
+  // "Allow", so we listen straight away and only show the button as a
+  // fallback until the first heading arrives.
+  needsPermission = canRequestMotionPermission();
 
   // Reset cached arrow element in case it was invalidated by destroyCompass
   arrowEl = null;
@@ -32,28 +35,31 @@ export function initCompass(lat: number, lng: number): void {
 }
 
 function startCompass(): void {
-  if (isIOS) {
-    // iOS requires a user gesture to request permission the first time.
-    // If permission was already granted in a previous init cycle, re-attach
-    // the listener directly without prompting again.
-    if (iosPermissionGranted) {
-      window.addEventListener("deviceorientation", handleOrientation);
-      console.log("[islam] compass listener re-attached (iOS, permission cached)");
-    }
-    return;
-  }
+  attachListener();
+}
 
-  // Non-iOS: use only one event source to avoid duplicate calls per frame.
-  // Prefer deviceorientationabsolute when available, fall back to regular.
-  if (typeof (window as any).DeviceOrientationEvent !== "undefined") {
-    if ("ondeviceorientationabsolute" in window) {
-      window.addEventListener("deviceorientationabsolute", handleOrientation);
-      console.log("[islam] compass listener attached (absolute)");
-    } else {
-      window.addEventListener("deviceorientation", handleOrientation);
-      console.log("[islam] compass listener attached (regular)");
-    }
+function attachListener(): void {
+  if (typeof (window as any).DeviceOrientationEvent === "undefined") return;
+  // Use only one event source to avoid duplicate calls per frame.
+  // Prefer deviceorientationabsolute (Chrome) so alpha is relative to north.
+  // iOS has no absolute event and gives webkitCompassHeading instead.
+  // Adding the same listener twice is a no-op, so this is safe to repeat.
+  if ("ondeviceorientationabsolute" in window) {
+    window.addEventListener("deviceorientationabsolute", handleOrientation);
+    console.log("[islam] compass listener attached (absolute)");
+  } else {
+    window.addEventListener("deviceorientation", handleOrientation);
+    console.log("[islam] compass listener attached (regular)");
   }
+}
+
+/**
+ * True when the user should see the "Enable compass" button: the browser
+ * can ask for sensor permission, it hasn't been granted yet, and no heading
+ * has arrived on its own.
+ */
+export function compassNeedsPermission(): boolean {
+  return needsPermission && !permissionGranted && !receivingHeadings;
 }
 
 function handleOrientation(event: DeviceOrientationEvent): void {
@@ -99,6 +105,10 @@ function handleOrientation(event: DeviceOrientationEvent): void {
   }
 
   if (heading !== null) {
+    if (!receivingHeadings) {
+      receivingHeadings = true;
+      window.dispatchEvent(new CustomEvent("qibla:active"));
+    }
     currentHeading = heading;
     updateArrow();
   }
@@ -136,19 +146,16 @@ function updateArrow(): void {
 }
 
 export async function requestCompassPermission(): Promise<void> {
-  if (!isIOS) return;
+  if (!needsPermission) return;
 
   try {
-    console.log("[islam] requesting iOS compass permission...");
+    console.log("[islam] requesting compass permission...");
     const permissionResult = await (
       DeviceOrientationEvent as any
     ).requestPermission();
     console.log("[islam] compass permission:", permissionResult);
-    iosPermissionGranted = permissionResult === "granted";
-    if (iosPermissionGranted) {
-      window.addEventListener("deviceorientation", handleOrientation);
-      console.log("[islam] compass listener attached (iOS)");
-    }
+    permissionGranted = permissionResult === "granted";
+    if (permissionGranted) attachListener();
   } catch (err) {
     console.error("[islam] compass permission error:", err);
   }

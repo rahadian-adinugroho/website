@@ -4,7 +4,9 @@ import {
   initCompass,
   destroyCompass,
   requestCompassPermission,
+  compassNeedsPermission,
 } from "./qibla";
+import { isIOSDevice } from "../lib/platform";
 import { loadSettings } from "../lib/settings";
 import { setUserLocation, getUserLocation, loadCachedLocation, isLocationFromCache, hasLocationDrift, isLocationStale } from "../lib/location";
 import { initSettings, openSettings, closeSettings } from "./settings";
@@ -16,10 +18,10 @@ const retryBtn = document.getElementById("retry-location-btn");
 const locationRequest = document.getElementById("location-request");
 const locationError = document.getElementById("location-error");
 
-// Detect iOS Safari (iPhone/iPad) — has quirks with geolocation permissions
-const isIOS =
-  typeof DeviceOrientationEvent !== "undefined" &&
-  typeof (DeviceOrientationEvent as any).requestPermission === "function";
+// Detect iOS Safari (iPhone/iPad) — has quirks with geolocation permissions.
+// Not based on DeviceOrientationEvent.requestPermission, which Chrome on
+// Android now has too.
+const isIOS = isIOSDevice();
 
 console.log("[islam] init, isIOS:", isIOS);
 
@@ -128,16 +130,9 @@ function handleLocationSuccess(position: GeolocationPosition) {
     initCompass(latitude, longitude);
   }
 
-  // Check if iOS compass permission is needed
-  const compassBtn = document.getElementById("compass-permission-btn");
-  if (compassBtn && isIOS) {
-    compassBtn.hidden = false;
-    compassBtn.addEventListener("click", async () => {
-      console.log("[islam] requesting compass permission");
-      await requestCompassPermission();
-      compassBtn.hidden = true;
-    });
-  }
+  // Show the "Enable compass" button only if the browser can ask for
+  // sensor permission and no heading has arrived on its own yet.
+  updateCompassButton();
 
   // Periodic refresh: if location drifted or stale, sync state to Worker
   // so push notifications use the current position and calculation method.
@@ -200,6 +195,34 @@ window.addEventListener("location:source-changed", () => {
   if (!el) return;
   el.classList.toggle("hidden", !isLocationFromCache());
 });
+
+// --- Compass permission button ---
+
+const compassBtn = document.getElementById("compass-permission-btn");
+
+// Wait a moment before showing it: on Chrome, headings usually arrive right
+// away without asking, and the button would only flash on screen.
+const COMPASS_BUTTON_DELAY_MS = 1000;
+
+function updateCompassButton(): void {
+  if (!compassBtn) return;
+  if (!compassNeedsPermission()) {
+    compassBtn.hidden = true;
+    return;
+  }
+  setTimeout(() => {
+    compassBtn.hidden = !compassNeedsPermission();
+  }, COMPASS_BUTTON_DELAY_MS);
+}
+
+compassBtn?.addEventListener("click", async () => {
+  console.log("[islam] requesting compass permission");
+  await requestCompassPermission();
+  updateCompassButton();
+});
+
+// Hide the button as soon as the compass gets its first heading.
+window.addEventListener("qibla:active", updateCompassButton);
 
 // Wire tab buttons
 document.getElementById("tab-btn-prayer-times")?.addEventListener("click", () => {
