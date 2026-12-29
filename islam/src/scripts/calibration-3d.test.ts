@@ -29,34 +29,28 @@ describe("calibration 3D guide", () => {
     expect(figure8Point(0.5).x).toBeLessThan(0);
   });
 
-  it("turns the phone to point along the path", () => {
+  it("keeps the phone leaning back so its bottom edge faces the viewer", () => {
     const frames = buildFrames(96);
-    // At the crossing (p = 0.25) the path heads down-left, so the phone's
-    // top, which starts pointing up, has turned past 180 degrees or the
-    // equivalent the other way.
-    const i = 24;
-    const a = frames[i - 1];
-    const b = frames[i + 1];
-    const heading = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-    const expected = heading + 90;
-    const diff = ((frames[i].rotateZ - expected) % 360 + 540) % 360 - 180;
-    expect(Math.abs(diff)).toBeLessThan(5);
+    for (const f of frames) {
+      expect(f.rotateX).toBeGreaterThanOrEqual(25);
+      expect(f.rotateX).toBeLessThanOrEqual(45);
+      expect(Math.abs(f.rotateZ)).toBeLessThanOrEqual(10.01);
+    }
   });
 
   it("loops without a jump: same pose at the start and end", () => {
     const frames = buildFrames(96);
     const first = frames[0];
     const last = frames[frames.length - 1];
-    const mod = (n: number) => ((n % 360) + 360) % 360;
-    expect(mod(last.rotateZ)).toBeCloseTo(mod(first.rotateZ), 0);
-    expect(mod(last.rotateY)).toBeCloseTo(mod(first.rotateY), 0);
-    expect(last.rotateX).toBeCloseTo(first.rotateX, 5);
+    expect(last.rotateZ).toBeCloseTo(first.rotateZ, 3);
+    expect(last.rotateY).toBeCloseTo(first.rotateY, 3);
+    expect(last.rotateX).toBeCloseTo(first.rotateX, 3);
   });
 
   it("never turns more than a small step between frames", () => {
     const frames = buildFrames(96);
     for (let i = 1; i < frames.length; i++) {
-      expect(Math.abs(frames[i].rotateZ - frames[i - 1].rotateZ)).toBeLessThan(45);
+      expect(Math.abs(frames[i].rotateY - frames[i - 1].rotateY)).toBeLessThan(30);
     }
   });
 

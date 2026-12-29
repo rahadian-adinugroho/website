@@ -24,13 +24,16 @@ const PHONE_D = 6;
 export interface Figure8Frame {
   x: number;
   y: number;
-  /** Turn in the screen plane so the phone's top points along the path. */
+  /** Small turn toward the direction of travel, like a wrist does. */
   rotateZ: number;
-  /** Turn around the long axis: 0 = screen toward you, 180 = screen away. */
-  rotateY: number;
-  /** Tip forward and back. */
+  /** Lean back so the top points away and the bottom faces the viewer. */
   rotateX: number;
+  /** Roll around the long axis: 0 = screen up, 180 = screen down. */
+  rotateY: number;
 }
+
+/** How far the phone leans back, so it's held like in a hand. */
+const BASE_TILT = 35;
 
 /** Point at progress p (0..1) along a figure-8 (lemniscate of Bernoulli). */
 export function figure8Point(p: number): { x: number; y: number } {
@@ -51,34 +54,25 @@ function travelAngle(p: number): number {
 }
 
 /**
- * Frames for one figure-8. The phone turns to point its top along the path
- * (like the old flat animation). Moving left to right the screen faces you;
- * moving right to left it faces away; it turns over as it swings up through
- * each end of the figure-8. That's the wrist roll people use to calibrate. Angles are unwrapped so the browser interpolates
- * the short way between frames and never spins backwards.
+ * Frames for one figure-8, matching Raha's own recording of the motion with
+ * the right hand. The phone is held leaning back, top pointing away and its
+ * bottom edge always toward the viewer. Moving left to right the screen
+ * faces up; moving right to left it faces down; it rolls over around its
+ * long axis as it swings up through each end of the figure-8.
  */
 export function buildFrames(samples: number = SAMPLES): Figure8Frame[] {
   const frames: Figure8Frame[] = [];
-  let prevZ: number | null = null;
   for (let i = 0; i <= samples; i++) {
     const p = i / samples;
     const { x, y } = figure8Point(p);
-    // Phone's top points up (-y); rotateZ(a) turns it clockwise by a.
-    let z = travelAngle(p) + 90;
-    if (prevZ !== null) {
-      while (z - prevZ > 180) z -= 360;
-      while (z - prevZ < -180) z += 360;
-    }
-    prevZ = z;
+    const heading = (travelAngle(p) * Math.PI) / 180;
+    const vx = Math.cos(heading);
     frames.push({
       x,
       y,
-      rotateZ: z,
-      // Screen faces you while moving left to right (0 deg) and faces away
-      // while moving right to left (180 deg). It turns over through each
-      // end of the figure-8, as the phone swings up.
-      rotateY: 90 * (1 - Math.cos((travelAngle(p) * Math.PI) / 180)),
-      rotateX: Math.sin(p * Math.PI * 4) * 15,
+      rotateZ: vx * 10,
+      rotateX: BASE_TILT + Math.sin(p * Math.PI * 4) * 10,
+      rotateY: 90 * (1 - vx),
     });
   }
   return frames;
@@ -91,7 +85,7 @@ function round(n: number): number {
 function frameTransform(f: Figure8Frame): string {
   return (
     `translate3d(${round(f.x)}px, ${round(f.y)}px, 0) ` +
-    `rotateZ(${round(f.rotateZ)}deg) rotateY(${round(f.rotateY)}deg) rotateX(${round(f.rotateX)}deg)`
+    `rotateZ(${round(f.rotateZ)}deg) rotateX(${round(f.rotateX)}deg) rotateY(${round(f.rotateY)}deg)`
   );
 }
 
@@ -106,7 +100,7 @@ export function buildCss(): string {
   const hd = PHONE_D / 2;
   return `
 .cal3d-stage { position: relative; width: 220px; height: 140px; perspective: 600px; }
-.cal3d-scene { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(18deg); }
+.cal3d-scene { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(20deg); }
 .cal3d-path { position: absolute; left: 50%; top: 50%; width: ${WIDTH * 2 + 20}px; height: ${HEIGHT * 2 + 20}px;
   margin-left: -${WIDTH + 10}px; margin-top: -${HEIGHT + 10}px; overflow: visible; }
 .cal3d-mover { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d;
