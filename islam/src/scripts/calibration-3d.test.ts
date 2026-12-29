@@ -29,12 +29,10 @@ describe("calibration 3D guide", () => {
     expect(figure8Point(0.5).x).toBeLessThan(0);
   });
 
-  it("keeps the phone leaning back so its bottom edge faces the viewer", () => {
-    const frames = buildFrames(96);
-    for (const f of frames) {
-      expect(f.rotateX).toBeGreaterThanOrEqual(25);
-      expect(f.rotateX).toBeLessThanOrEqual(45);
-      expect(Math.abs(f.rotateZ)).toBeLessThanOrEqual(10.01);
+  it("keeps the phone lying back so its bottom edge faces the viewer", () => {
+    for (const f of buildFrames(96)) {
+      expect(f.rotateX).toBeGreaterThanOrEqual(80);
+      expect(f.rotateX).toBeLessThanOrEqual(100);
     }
   });
 
@@ -42,26 +40,27 @@ describe("calibration 3D guide", () => {
     const frames = buildFrames(96);
     const first = frames[0];
     const last = frames[frames.length - 1];
-    expect(last.rotateZ).toBeCloseTo(first.rotateZ, 3);
     expect(last.rotateY).toBeCloseTo(first.rotateY, 3);
     expect(last.rotateX).toBeCloseTo(first.rotateX, 3);
   });
 
-  it("never turns more than a small step between frames", () => {
+  it("rolls gradually with the curve, never in a sudden flip", () => {
     const frames = buildFrames(96);
     for (let i = 1; i < frames.length; i++) {
-      expect(Math.abs(frames[i].rotateY - frames[i - 1].rotateY)).toBeLessThan(30);
+      expect(Math.abs(frames[i].rotateY - frames[i - 1].rotateY)).toBeLessThan(25);
     }
   });
 
-  it("shows the screen moving right and the back moving left", () => {
+  it("has the screen up moving right and down moving left", () => {
     const frames = buildFrames(96);
+    const mod = (n: number) => ((n % 360) + 360) % 360;
     for (let i = 1; i < frames.length - 1; i++) {
       const dx = frames[i + 1].x - frames[i - 1].x;
       const dy = frames[i + 1].y - frames[i - 1].y;
       const len = Math.hypot(dx, dy);
-      if (dx / len > 0.9) expect(frames[i].rotateY).toBeLessThan(30);
-      if (dx / len < -0.9) expect(frames[i].rotateY).toBeGreaterThan(150);
+      const r = mod(frames[i].rotateY);
+      if (dx / len > 0.95) expect(Math.min(r, 360 - r)).toBeLessThan(25);
+      if (dx / len < -0.95) expect(Math.abs(r - 180)).toBeLessThan(25);
     }
   });
 
