@@ -59,17 +59,9 @@
           </button>
         </div>
         <div class="flex flex-col items-center gap-3">
-          <svg viewBox="0 0 200 100" class="w-48 h-24 overflow-visible">
-            <!-- Dashed guide path -->
-            <path d="M 30 50 C 50 20, 80 20, 100 50 C 120 80, 150 80, 170 50 C 150 20, 120 20, 100 50 C 80 80, 50 80, 30 50 Z"
-                  fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4"
-                  class="text-gray-400 dark:text-gray-500" />
-          <!-- Phone icon tracing the path -->
-          <rect x="-12" y="-8" width="24" height="16" rx="3" fill="#16a34a" opacity="0.9">
-            <animateMotion id="modal-guide-anim" begin="indefinite" dur="3s" repeatCount="indefinite" rotate="auto"
-              path="M 30 50 C 50 20, 80 20, 100 50 C 120 80, 150 80, 170 50 C 150 20, 120 20, 100 50 C 80 80, 50 80, 30 50 Z" />
-          </rect>
-          </svg>
+          <!-- 3D phone tracing a figure-8. Built only while this popup is open
+               (see calibration-3d.ts) so it costs no CPU or battery otherwise. -->
+          <div id="calibration-3d-mount" class="flex justify-center"></div>
           <p class="text-xs text-gray-600 dark:text-gray-400 text-center" data-i18n="qibla.calibrationGuide">
             Move your phone in a figure-8 pattern to calibrate the compass. This helps the device map the local magnetic field.
           </p>
@@ -93,7 +85,8 @@
   const modalClose = document.getElementById("accuracy-guide-close");
   const modalBackdrop = document.getElementById("accuracy-guide-backdrop");
   const prominentAnim = document.getElementById("prominent-guide-anim");
-  const modalAnim = document.getElementById("modal-guide-anim");
+  const calibrationMount = document.getElementById("calibration-3d-mount");
+  let unmountCalibration: (() => void) | null = null;
 
   // Not based on DeviceOrientationEvent.requestPermission: Chrome on
   // Android has it too.
@@ -131,23 +124,37 @@
   // continuous repaints and CPU drain on iOS Safari.
   window.addEventListener("qibla:tab-hidden", () => {
     stopAnim(prominentAnim);
-    stopAnim(modalAnim);
   });
 
   // --- Modal open/close (shared for both platforms) ---
   if (finePrint && modal && modalClose && modalBackdrop) {
-    function openModal() {
+    async function openModal() {
       modal.hidden = false;
       document.body.style.overflow = "hidden";
-      startAnim(modalAnim);
+      // Load and build the 3D guide only now. The import is split into its
+      // own small file, so it isn't even downloaded until first opened.
       // Focus the close button for accessibility
       requestAnimationFrame(() => modalClose!.focus());
+      if (calibrationMount && !unmountCalibration) {
+        try {
+          const { mountCalibration3D } = await import("../scripts/calibration-3d");
+          // The popup may have been closed while the file loaded.
+          if (!modal.hidden && !unmountCalibration) {
+            unmountCalibration = mountCalibration3D(calibrationMount);
+          }
+        } catch (err) {
+          // Offline before the file was ever cached: the text still explains it.
+          console.warn("[islam] calibration animation unavailable", err);
+        }
+      }
     }
 
     function closeModal() {
       modal.hidden = true;
       document.body.style.overflow = "";
-      stopAnim(modalAnim);
+      // Remove the 3D guide so its animation stops completely.
+      unmountCalibration?.();
+      unmountCalibration = null;
     }
 
     finePrint.addEventListener("click", openModal);
