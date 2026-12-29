@@ -80,7 +80,7 @@
       </div>
     </div>
 
-    <!-- iOS permission button (hidden on non-iOS) -->
+    <!-- Sensor permission button (shown only when the browser asks and no heading has arrived) -->
     <button id="compass-permission-btn" hidden class="mt-4 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm transition-colors" data-i18n="qibla.enableCompass">
       Enable Compass
     </button>
@@ -88,6 +88,8 @@
 </div>
 
 <script>
+  import { isIOSDevice } from "../lib/platform";
+
   const guideProminent = document.getElementById("accuracy-guide-prominent");
   const finePrint = document.getElementById("accuracy-fine-print");
   const modal = document.getElementById("accuracy-guide-modal");
@@ -96,9 +98,9 @@
   const prominentAnim = document.getElementById("prominent-guide-anim");
   const modalAnim = document.getElementById("modal-guide-anim");
 
-  const isIOS =
-    typeof DeviceOrientationEvent !== "undefined" &&
-    typeof (DeviceOrientationEvent as any).requestPermission === "function";
+  // Not based on DeviceOrientationEvent.requestPermission: Chrome on
+  // Android has it too.
+  const isIOS = isIOSDevice();
 
   function startAnim(anim: HTMLElement | null) {
     if (anim && typeof (anim as any).beginElement === "function") {
