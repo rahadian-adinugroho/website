@@ -81,6 +81,7 @@ function switchTab(tab: "prayer-times" | "qibla") {
     if (userLat !== null && userLng !== null) {
       initCompass(userLat, userLng);
     }
+    updateCompassButton();
   } else {
     destroyCompass();
     // Stop SVG <animateMotion> animations that may still be running
@@ -200,9 +201,10 @@ window.addEventListener("location:source-changed", () => {
 
 const compassBtn = document.getElementById("compass-permission-btn");
 
-// Wait a moment before showing it: on Chrome, headings usually arrive right
-// away without asking, and the button would only flash on screen.
-const COMPASS_BUTTON_DELAY_MS = 1000;
+// On Chrome, headings usually arrive right away without asking, so wait a
+// moment before showing the button or it would only flash on screen. iOS
+// never sends a heading before the tap, so show it there straight away.
+const COMPASS_BUTTON_DELAY_MS = isIOS ? 0 : 1000;
 
 function updateCompassButton(): void {
   if (!compassBtn) return;

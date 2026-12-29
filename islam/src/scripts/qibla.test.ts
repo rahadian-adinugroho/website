@@ -88,6 +88,14 @@ describe("qibla compass", () => {
     qibla.destroyCompass();
   });
 
+  it("knows iOS needs the permission button before the compass starts", async () => {
+    setUpIOS();
+    const qibla = await import("./qibla");
+    // The app decides the button when location arrives, which can be
+    // before the Qibla tab (and initCompass) ever runs.
+    expect(qibla.compassNeedsPermission()).toBe(true);
+  });
+
   it("uses the regular event on iOS and asks for permission", async () => {
     const Fake = setUpIOS();
     const qibla = await import("./qibla");
