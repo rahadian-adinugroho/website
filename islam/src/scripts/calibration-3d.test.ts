@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import {
-  figure8Frame,
+  figure8Point,
+  buildFrames,
   buildCss,
   buildPathData,
   mountCalibration3D,
@@ -13,19 +14,56 @@ describe("calibration 3D guide", () => {
   });
 
   it("traces a closed figure-8 that crosses the centre", () => {
-    const start = figure8Frame(0);
-    const end = figure8Frame(1);
+    const start = figure8Point(0);
+    const end = figure8Point(1);
     expect(end.x).toBeCloseTo(start.x, 5);
     expect(end.y).toBeCloseTo(start.y, 5);
 
     // Quarter and three-quarter points are the crossing in the middle.
-    expect(figure8Frame(0.25).x).toBeCloseTo(0, 5);
-    expect(figure8Frame(0.25).y).toBeCloseTo(0, 5);
-    expect(figure8Frame(0.75).x).toBeCloseTo(0, 5);
+    expect(figure8Point(0.25).x).toBeCloseTo(0, 5);
+    expect(figure8Point(0.25).y).toBeCloseTo(0, 5);
+    expect(figure8Point(0.75).x).toBeCloseTo(0, 5);
 
     // Left and right loops.
-    expect(figure8Frame(0).x).toBeGreaterThan(0);
-    expect(figure8Frame(0.5).x).toBeLessThan(0);
+    expect(figure8Point(0).x).toBeGreaterThan(0);
+    expect(figure8Point(0.5).x).toBeLessThan(0);
+  });
+
+  it("turns the phone to point along the path", () => {
+    const frames = buildFrames(96);
+    // At the crossing (p = 0.25) the path heads down-left, so the phone's
+    // top, which starts pointing up, has turned past 180 degrees or the
+    // equivalent the other way.
+    const i = 24;
+    const a = frames[i - 1];
+    const b = frames[i + 1];
+    const heading = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+    const expected = heading + 90;
+    const diff = ((frames[i].rotateZ - expected) % 360 + 540) % 360 - 180;
+    expect(Math.abs(diff)).toBeLessThan(5);
+  });
+
+  it("loops without a jump: same pose at the start and end", () => {
+    const frames = buildFrames(96);
+    const first = frames[0];
+    const last = frames[frames.length - 1];
+    const mod = (n: number) => ((n % 360) + 360) % 360;
+    expect(mod(last.rotateZ)).toBeCloseTo(mod(first.rotateZ), 0);
+    expect(mod(last.rotateY)).toBeCloseTo(mod(first.rotateY), 0);
+    expect(last.rotateX).toBeCloseTo(first.rotateX, 5);
+  });
+
+  it("never turns more than a small step between frames", () => {
+    const frames = buildFrames(96);
+    for (let i = 1; i < frames.length; i++) {
+      expect(Math.abs(frames[i].rotateZ - frames[i - 1].rotateZ)).toBeLessThan(45);
+    }
+  });
+
+  it("rolls a full turn so the screen and the back both show", () => {
+    const frames = buildFrames(96);
+    expect(frames[0].rotateY).toBe(0);
+    expect(frames[frames.length - 1].rotateY).toBe(360);
   });
 
   it("builds keyframes and a reduced-motion fallback", () => {

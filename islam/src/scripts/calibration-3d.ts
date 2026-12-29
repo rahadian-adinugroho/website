@@ -9,8 +9,8 @@
 
 const STYLE_ID = "calibration-3d-style";
 const ANIMATION = "calibration-3d-figure8";
-const DURATION_S = 4;
-const SAMPLES = 48;
+const DURATION_S = 5;
+const SAMPLES = 96;
 
 /** Size of the figure-8, in px, on the stage. */
 const WIDTH = 80;
@@ -24,30 +24,60 @@ const PHONE_D = 6;
 export interface Figure8Frame {
   x: number;
   y: number;
-  rotateX: number;
-  rotateY: number;
+  /** Turn in the screen plane so the phone's top points along the path. */
   rotateZ: number;
+  /** Roll around the phone's long axis: one full turn per figure-8. */
+  rotateY: number;
+  /** Tip forward and back. */
+  rotateX: number;
 }
 
-/**
- * Position and tilt of the phone at progress p (0..1) along a figure-8
- * (lemniscate of Bernoulli). The phone leans into each loop and twists
- * as it goes, the way people turn their phone while calibrating.
- */
-export function figure8Frame(p: number): Figure8Frame {
+/** Point at progress p (0..1) along a figure-8 (lemniscate of Bernoulli). */
+export function figure8Point(p: number): { x: number; y: number } {
   const t = p * Math.PI * 2;
   const s = Math.sin(t);
   const c = Math.cos(t);
   const d = 1 + s * s;
-  const x = (WIDTH * c) / d;
-  const y = (HEIGHT * 2 * s * c) / d;
-  return {
-    x,
-    y,
-    rotateY: c * 50, // leans left and right with each loop
-    rotateX: Math.sin(2 * t) * 35, // tips forward and back
-    rotateZ: s * 25, // twists along the path
-  };
+  return { x: (WIDTH * c) / d, y: (HEIGHT * 2 * s * c) / d };
+}
+
+/** Direction of travel at p, in degrees clockwise from the +x axis. */
+function travelAngle(p: number): number {
+  const e = 1e-4;
+  const a = figure8Point(p - e);
+  const b = figure8Point(p + e);
+  return (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+}
+
+/**
+ * Frames for one figure-8. The phone turns to point its top along the path
+ * (like the old flat animation), rolls a full turn so both its screen and its
+ * back face you, and tips forward and back, which is how people move a phone
+ * to calibrate the compass. Angles are unwrapped so the browser interpolates
+ * the short way between frames and never spins backwards.
+ */
+export function buildFrames(samples: number = SAMPLES): Figure8Frame[] {
+  const frames: Figure8Frame[] = [];
+  let prevZ: number | null = null;
+  for (let i = 0; i <= samples; i++) {
+    const p = i / samples;
+    const { x, y } = figure8Point(p);
+    // Phone's top points up (-y); rotateZ(a) turns it clockwise by a.
+    let z = travelAngle(p) + 90;
+    if (prevZ !== null) {
+      while (z - prevZ > 180) z -= 360;
+      while (z - prevZ < -180) z += 360;
+    }
+    prevZ = z;
+    frames.push({
+      x,
+      y,
+      rotateZ: z,
+      rotateY: p * 360,
+      rotateX: Math.sin(p * Math.PI * 4) * 30,
+    });
+  }
+  return frames;
 }
 
 function round(n: number): number {
@@ -57,17 +87,16 @@ function round(n: number): number {
 function frameTransform(f: Figure8Frame): string {
   return (
     `translate3d(${round(f.x)}px, ${round(f.y)}px, 0) ` +
-    `rotateX(${round(f.rotateX)}deg) rotateY(${round(f.rotateY)}deg) rotateZ(${round(f.rotateZ)}deg)`
+    `rotateZ(${round(f.rotateZ)}deg) rotateY(${round(f.rotateY)}deg) rotateX(${round(f.rotateX)}deg)`
   );
 }
 
 /** CSS for the stage, the phone faces and the figure-8 keyframes. */
 export function buildCss(): string {
-  const steps: string[] = [];
-  for (let i = 0; i <= SAMPLES; i++) {
-    const p = i / SAMPLES;
-    steps.push(`${round(p * 100)}% { transform: ${frameTransform(figure8Frame(p))}; }`);
-  }
+  const frames = buildFrames();
+  const steps = frames.map(
+    (f, i) => `${round((i / SAMPLES) * 100)}% { transform: ${frameTransform(f)}; }`,
+  );
   const hw = PHONE_W / 2;
   const hh = PHONE_H / 2;
   const hd = PHONE_D / 2;
@@ -95,7 +124,7 @@ export function buildCss(): string {
   border-bottom: 16px solid #22c55e; }
 @keyframes ${ANIMATION} { ${steps.join(" ")} }
 @media (prefers-reduced-motion: reduce) {
-  .cal3d-mover { animation: none; transform: ${frameTransform(figure8Frame(0.125))}; }
+  .cal3d-mover { animation: none; transform: ${frameTransform(buildFrames()[Math.round(SAMPLES * 0.125)])}; }
 }`;
 }
 
@@ -105,7 +134,7 @@ export function buildPathData(): string {
   const ox = WIDTH + 10;
   const oy = HEIGHT + 10;
   for (let i = 0; i <= SAMPLES; i++) {
-    const f = figure8Frame(i / SAMPLES);
+    const f = figure8Point(i / SAMPLES);
     parts.push(`${i === 0 ? "M" : "L"} ${round(f.x + ox)} ${round(f.y + oy)}`);
   }
   return parts.join(" ") + " Z";
