@@ -60,12 +60,22 @@ describe("calibration 3D guide", () => {
     }
   });
 
-  it("keeps the screen facing the viewer: rocking stays within 50 degrees", () => {
+  it("shows the screen moving right and the back moving left", () => {
     const frames = buildFrames(96);
-    for (const f of frames) {
-      expect(Math.abs(f.rotateY)).toBeLessThanOrEqual(50.01);
-      expect(Math.abs(f.rotateX)).toBeLessThanOrEqual(20.01);
+    for (let i = 1; i < frames.length - 1; i++) {
+      const dx = frames[i + 1].x - frames[i - 1].x;
+      const dy = frames[i + 1].y - frames[i - 1].y;
+      const len = Math.hypot(dx, dy);
+      if (dx / len > 0.9) expect(frames[i].rotateY).toBeLessThan(30);
+      if (dx / len < -0.9) expect(frames[i].rotateY).toBeGreaterThan(150);
     }
+  });
+
+  it("rises through each end of the figure-8", () => {
+    // Just after the right end (p = 0) and just after the left end (p = 0.5)
+    // the phone is moving up, which is negative y on screen.
+    expect(figure8Point(0.02).y).toBeLessThan(figure8Point(0).y);
+    expect(figure8Point(0.52).y).toBeLessThan(figure8Point(0.5).y);
   });
 
   it("builds keyframes and a reduced-motion fallback", () => {

@@ -26,7 +26,7 @@ export interface Figure8Frame {
   y: number;
   /** Turn in the screen plane so the phone's top points along the path. */
   rotateZ: number;
-  /** Rock around the phone's long axis, up to 50 degrees each way. */
+  /** Turn around the long axis: 0 = screen toward you, 180 = screen away. */
   rotateY: number;
   /** Tip forward and back. */
   rotateX: number;
@@ -34,7 +34,8 @@ export interface Figure8Frame {
 
 /** Point at progress p (0..1) along a figure-8 (lemniscate of Bernoulli). */
 export function figure8Point(p: number): { x: number; y: number } {
-  const t = p * Math.PI * 2;
+  // Negative so the phone rises through each end of the figure-8.
+  const t = -p * Math.PI * 2;
   const s = Math.sin(t);
   const c = Math.cos(t);
   const d = 1 + s * s;
@@ -51,9 +52,9 @@ function travelAngle(p: number): number {
 
 /**
  * Frames for one figure-8. The phone turns to point its top along the path
- * (like the old flat animation), rocks side to side and tips forward and back,
- * which is how people move a phone to calibrate the compass. The screen
- * always stays in view so the motion is easy to follow. Angles are unwrapped so the browser interpolates
+ * (like the old flat animation). Moving left to right the screen faces you;
+ * moving right to left it faces away; it turns over as it swings up through
+ * each end of the figure-8. That's the wrist roll people use to calibrate. Angles are unwrapped so the browser interpolates
  * the short way between frames and never spins backwards.
  */
 export function buildFrames(samples: number = SAMPLES): Figure8Frame[] {
@@ -73,10 +74,11 @@ export function buildFrames(samples: number = SAMPLES): Figure8Frame[] {
       x,
       y,
       rotateZ: z,
-      // Rock side to side once per loop, never past 50 degrees, so the
-      // screen always faces you and the motion is easy to copy.
-      rotateY: Math.sin(p * Math.PI * 2) * 50,
-      rotateX: Math.sin(p * Math.PI * 4) * 20,
+      // Screen faces you while moving left to right (0 deg) and faces away
+      // while moving right to left (180 deg). It turns over through each
+      // end of the figure-8, as the phone swings up.
+      rotateY: 90 * (1 - Math.cos((travelAngle(p) * Math.PI) / 180)),
+      rotateX: Math.sin(p * Math.PI * 4) * 15,
     });
   }
   return frames;
