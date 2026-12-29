@@ -60,10 +60,12 @@ describe("calibration 3D guide", () => {
     }
   });
 
-  it("rolls a full turn so the screen and the back both show", () => {
+  it("keeps the screen facing the viewer: rocking stays within 50 degrees", () => {
     const frames = buildFrames(96);
-    expect(frames[0].rotateY).toBe(0);
-    expect(frames[frames.length - 1].rotateY).toBe(360);
+    for (const f of frames) {
+      expect(Math.abs(f.rotateY)).toBeLessThanOrEqual(50.01);
+      expect(Math.abs(f.rotateX)).toBeLessThanOrEqual(20.01);
+    }
   });
 
   it("builds keyframes and a reduced-motion fallback", () => {

@@ -9,7 +9,7 @@
 
 const STYLE_ID = "calibration-3d-style";
 const ANIMATION = "calibration-3d-figure8";
-const DURATION_S = 5;
+const DURATION_S = 6;
 const SAMPLES = 96;
 
 /** Size of the figure-8, in px, on the stage. */
@@ -26,7 +26,7 @@ export interface Figure8Frame {
   y: number;
   /** Turn in the screen plane so the phone's top points along the path. */
   rotateZ: number;
-  /** Roll around the phone's long axis: one full turn per figure-8. */
+  /** Rock around the phone's long axis, up to 50 degrees each way. */
   rotateY: number;
   /** Tip forward and back. */
   rotateX: number;
@@ -51,9 +51,9 @@ function travelAngle(p: number): number {
 
 /**
  * Frames for one figure-8. The phone turns to point its top along the path
- * (like the old flat animation), rolls a full turn so both its screen and its
- * back face you, and tips forward and back, which is how people move a phone
- * to calibrate the compass. Angles are unwrapped so the browser interpolates
+ * (like the old flat animation), rocks side to side and tips forward and back,
+ * which is how people move a phone to calibrate the compass. The screen
+ * always stays in view so the motion is easy to follow. Angles are unwrapped so the browser interpolates
  * the short way between frames and never spins backwards.
  */
 export function buildFrames(samples: number = SAMPLES): Figure8Frame[] {
@@ -73,8 +73,10 @@ export function buildFrames(samples: number = SAMPLES): Figure8Frame[] {
       x,
       y,
       rotateZ: z,
-      rotateY: p * 360,
-      rotateX: Math.sin(p * Math.PI * 4) * 30,
+      // Rock side to side once per loop, never past 50 degrees, so the
+      // screen always faces you and the motion is easy to copy.
+      rotateY: Math.sin(p * Math.PI * 2) * 50,
+      rotateX: Math.sin(p * Math.PI * 4) * 20,
     });
   }
   return frames;
