@@ -4,7 +4,10 @@ import { canRequestMotionPermission } from "../lib/platform";
 let qiblaBearing = 0;
 let currentHeading = 0;
 let currentAccuracy: number | null = null;
-let needsPermission = false;
+// Whether this browser has DeviceOrientationEvent.requestPermission (iOS
+// Safari, newer Chrome). Known at load time, so the "Enable compass" button
+// can be decided before the Qibla tab is first opened.
+const needsPermission = canRequestMotionPermission();
 let receivingHeadings = false;
 let lastRotation = 0;
 let lastDispatchedAccuracy: number | null = null;
@@ -21,11 +24,10 @@ export function initCompass(lat: number, lng: number): void {
   qiblaBearing = Qibla(coordinates);
   console.log("[islam] qibla bearing:", qiblaBearing);
 
-  // iOS Safari and newer Chrome (Android included) have requestPermission.
-  // Chrome still sends events without it while its sensor setting is
-  // "Allow", so we listen straight away and only show the button as a
-  // fallback until the first heading arrives.
-  needsPermission = canRequestMotionPermission();
+  // Chrome still sends events without requestPermission while its sensor
+  // setting is "Allow", so we listen straight away and only show the button
+  // as a fallback until the first heading arrives. iOS sends nothing until
+  // the user taps the button.
 
   // Reset cached arrow element in case it was invalidated by destroyCompass
   arrowEl = null;
